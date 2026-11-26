@@ -194,3 +194,16 @@ thead th { color: var(--text-muted); font-weight: 500; font-size: 0.78rem; }
 
 [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---- Simulario theme: colours and logo only ---- */
+:root { --sim-accent: #4B3FE0; --page: #F5F6FB; --surface-1: #FFFFFF; --text-primary: #12142B; --text-secondary: #5A5F7A; --text-muted: #7A7F99; --grid: #E1E3EE; --axis: #C9CCE0; --border: #E1E3EE; --accent: #4B3FE0; --accent-wash: #ECEAFE; --track: #E1E3EE; }
+@media (prefers-color-scheme: dark) {
+  :root { --sim-accent: #6A60F5; --page: #0E1024; --surface-1: #181B33; --text-primary: #F2F3FA; --text-secondary: #A9ADC8; --text-muted: #8A8FAD; --grid: #2A2E4A; --axis: #3B4066; --border: #2A2E4A; --accent: #6A60F5; --accent-wash: #231E58; --track: #2A2E4A; }
+}
+.lang button[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--sim-accent); color: #fff; }
+.chips button[aria-pressed="true"] { background: var(--sim-accent); color: #fff; border-color: var(--sim-accent); }
+.pathway li.on::before { background: var(--sim-accent); color: #fff; border-color: var(--sim-accent); }
+.sim-brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; margin: 0 0 6px; }
+.sim-brand svg { display: block; flex: none; }
+.sim-brand b { font: 700 18px/1 "Space Grotesk", "Segoe UI", system-ui, sans-serif; letter-spacing: -.03em; }
+h1 { font-family: "Space Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif; letter-spacing: -.02em; }

@@ -3,7 +3,7 @@ import * as M from './model.js';
 import { makeT, LANGS } from './i18n.js';
 import { Glomerulus3D, TISSUE } from './scene3d.js';
 import { lmSVG, emSVG, biopsySVG } from './draw2d.js';
-import { lineChart, chartTable, bulletSVG } from './charts.js';
+import { bulletSVG } from './charts.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -179,10 +179,10 @@ function togglePlay() {
     if (!ui.playing) return;
     const dt = (now - last) / 1000; last = now;
     if (state.entity === 'diabetic') {
-      state.dn.years = Math.min(M.DN.maxYears, Math.round((state.dn.years + dt * 2) * 20) / 20);
+      state.dn.years = Math.min(M.DN.maxYears, Math.round((state.dn.years + dt * 1) * 20) / 20);
       if (state.dn.years >= M.DN.maxYears) stopPlay();
     } else if (state.entity === 'alport') {
-      state.alport.age = Math.min(70, state.alport.age + dt * 4);
+      state.alport.age = Math.min(70, state.alport.age + dt * 2);
       if (state.alport.age >= 70) stopPlay();
     } else stopPlay();
     update();
@@ -328,42 +328,16 @@ function renderMicro() {
 }
 
 /* ---------------- history ---------------- */
-let dnCourses = null;
 function renderHistory() {
   const e = snap.entity;
   const el = $('#history');
-  $('#tableToggle').hidden = !(e === 'diabetic' || e === 'alport');
-  $('#tableToggle').textContent = ui.table ? t('history.chart') : t('history.table');
-  const css = getComputedStyle(document.documentElement);
-  const c1 = css.getPropertyValue('--series-1').trim(), c2 = css.getPropertyValue('--series-2').trim();
-  const legend = `<div class="legend-line"><span><i class="key" style="background:${c2}"></i>${esc(t('history.untreated'))}</span><span><i class="key" style="background:${c1}"></i>${esc(t('history.treated'))}</span></div>`;
+  const list = () => `<p class="chart-title">${esc(t('history.milestones'))}</p><ul class="milestones" id="ms"></ul>`;
   if (e === 'diabetic') {
-    if (!dnCourses) dnCourses = { u: M.dnCourse(false), t: M.dnCourse(true) };
-    const sample = (c, key) => c.filter((_, i) => i % 5 === 0).map((p) => ({ x: p.t, y: p[key] }));
-    const tx = state.dn.treated;
-    const series = (key) => [
-      { name: t('history.untreated'), color: c2, points: sample(dnCourses.u, key), active: !tx },
-      { name: t('history.treated'), color: c1, points: sample(dnCourses.t, key), active: tx },
-    ];
-    const fx = (x, long) => (long ? t.dict.msTime(x, 'years', (v) => fmt(v, 1)) : fmt(x));
-    const egfrOpts = { title: t('history.dn.egfr'), series: series('egfr'), xMax: 30, yMin: 0, yMax: 140, yTicks: [0, 30, 60, 90, 120], refs: [{ y: 60, label: t('history.ref60') }, { y: 15, label: t('history.ref15') }], marker: state.dn.years, xLabel: t('history.x.years'), fmtX: fx, fmtY: (v, long) => (long ? `${fmt(v)} mL/min` : fmt(v)), nowLabel: t('history.now') };
-    const acrOpts = { title: t('history.dn.acr'), series: series('acr'), xMax: 30, yMin: 3, yMax: 6000, yLog: true, yTicks: [10, 30, 100, 300, 1000, 3000], bands: [{ y0: 3, y1: 30, tone: 1, label: t('history.band.A1') }, { y0: 30, y1: 300, tone: 2, label: t('history.band.A2') }, { y0: 300, y1: 6000, tone: 3, label: t('history.band.A3') }], marker: state.dn.years, xLabel: t('history.x.years'), fmtX: fx, fmtY: (v, long) => (long ? `${fmt(v)} mg/g` : fmt(v)), nowLabel: t('history.now') };
-    el.innerHTML = `${legend}<div class="hist-grid"><div><p class="chart-title">${esc(t('history.dn.egfr'))}</p><div id="ch1"></div></div><div><p class="chart-title">${esc(t('history.dn.acr'))}</p><div id="ch2"></div></div><div><p class="chart-title">${esc(t('history.milestones'))}</p><ul class="milestones" id="ms"></ul></div></div>`;
-    if (ui.table) { chartTable($('#ch1'), egfrOpts, 2, t('history.col.t.years')); chartTable($('#ch2'), acrOpts, 2, t('history.col.t.years')); }
-    else { lineChart($('#ch1'), egfrOpts); lineChart($('#ch2'), acrOpts); }
-    renderMilestones(M.dnMilestones(tx), state.dn.years, 'years');
+    el.innerHTML = list();
+    renderMilestones(M.dnMilestones(state.dn.treated), state.dn.years, 'years');
   } else if (e === 'alport') {
     const a = state.alport;
-    const su = M.alportSeries(a.genotype, { adRisk: a.adRisk }), st = M.alportSeries(a.genotype, { adRisk: a.adRisk, treated: true });
-    const pts = (s) => s.map((p) => ({ x: p.t, y: p.egfr }));
-    const fx = (x, long) => (long ? t.dict.msTime(x, 'age', (v) => fmt(v, 1)) : fmt(x));
-    const opts = { title: `${t('history.al.egfr')} · ${t('al.g.' + a.genotype)}`, series: [
-      { name: t('history.untreated'), color: c2, points: pts(su), active: !a.treated },
-      { name: t('history.treated'), color: c1, points: pts(st), active: a.treated },
-    ], xMax: 70, yMin: 0, yMax: 120, yTicks: [0, 30, 60, 90, 120], refs: [{ y: 60, label: t('history.ref60') }, { y: 15, label: t('history.ref15') }], marker: a.age, xLabel: t('history.x.age'), fmtX: fx, fmtY: (v, long) => (long ? `${fmt(v)} mL/min` : fmt(v)), nowLabel: t('history.now') };
-    el.innerHTML = `${legend}<div class="hist-grid one"><div><p class="chart-title">${esc(opts.title)}</p><div id="ch1"></div></div><div><p class="chart-title">${esc(t('history.milestones'))}</p><ul class="milestones" id="ms"></ul></div></div>`;
-    if (ui.table) chartTable($('#ch1'), opts, 5, t('history.col.t.age'));
-    else lineChart($('#ch1'), opts);
+    el.innerHTML = list();
     renderMilestones(M.alportMilestones(a.genotype, { adRisk: a.adRisk, treated: a.treated }), a.age, 'age');
   } else {
     el.innerHTML = `<p class="muted">${esc(t('history.none'))}</p>`;
@@ -437,7 +411,6 @@ $('#tabs').addEventListener('keydown', (e) => {
 });
 $('#viewSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-view]'); if (b) { ui.view = b.dataset.view; renderViewer(); } });
 $('#auto').addEventListener('change', (e) => { viewer.auto = e.target.checked; });
-$('#tableToggle').addEventListener('click', () => { ui.table = !ui.table; renderHistory(); });
 darkMQ.addEventListener('change', () => update());
 document.addEventListener('visibilitychange', () => { if (document.hidden) viewer.stop(); else if (ui.view === '3d') viewer.start(); });
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => viewer.draw(), 80); });

@@ -265,3 +265,11 @@ MIT © 2026 Feras Elhissi
 
 - Playback runs at half the previous speed so each step can be followed.
 - The evolution-over-time charts (untreated vs treated curves) were removed. The page's own disease information now sits in their place.
+
+## References and drawings
+
+Circled numbers in the page open the source of a fact.
+
+- Qi C et al. Classification and Differential Diagnosis of Diabetic Nephropathy. *J Diabetes Res*, 2017. https://pmc.ncbi.nlm.nih.gov/articles/PMC5337846/
+
+Drawings are original vector work; no figure was copied or traced. The model and its values did not change with the redesign.
